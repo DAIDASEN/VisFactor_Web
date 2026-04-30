@@ -1,7 +1,28 @@
-# MMMU
-Homepage of MMMU, A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark for Expert AGI. 
+# VisFactor Benchmark Website
 
-This website is adapted from [Nerfies website](https://nerfies.github.io) and [MathVista](https://mathvista.github.io/).
+This folder is now self-contained for deployment.
 
-# Website License
-<a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/"><img alt="Creative Commons License" style="border-width:0" src="https://i.creativecommons.org/l/by-sa/4.0/88x31.png" /></a><br />This work is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+## Included
+
+- `index.html`
+- `icon.png`
+- `Results.xlsx`
+- `static/` for all images, CSS, JS, and generated result data
+- `tools/update_results_data.py` to regenerate website result files from the local `Results.xlsx`
+
+## Update Results
+
+Run:
+
+```powershell
+python .\tools\update_results_data.py
+```
+
+This regenerates:
+
+- `static/results_data.json`
+- `static/results_data.js`
+
+## GitHub Pages
+
+You can push this entire `VisFactor-benchmark` folder to a GitHub repository and deploy it with GitHub Pages directly.

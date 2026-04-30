@@ -1,337 +1,275 @@
-$(document).ready(function() {
-  const options = {
-    slidesToScroll: 1,
-    slidesToShow: 1,
-    loop: true,
-    infinite: true,
-    autoplay: false,
-    autoplaySpeed: 3000,
-  }
-  // Initialize all div with carousel class
-  const carousels = bulmaCarousel.attach('.carousel', options);
-
-})
-
 document.addEventListener('DOMContentLoaded', function() {
-  loadTableData();
-  setupEventListeners();
-  window.addEventListener('resize', adjustNameColumnWidth);
-
-  // Navbar burger toggle for mobile
   var burger = document.querySelector('.navbar-burger');
-  if (burger) {
+  var menu = document.getElementById('site-nav');
+
+  if (burger && menu) {
     burger.addEventListener('click', function() {
-      var menu = document.querySelector('.navbar-menu');
       burger.classList.toggle('is-active');
       menu.classList.toggle('is-active');
     });
   }
 
-  // Smooth scroll for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
-    anchor.addEventListener('click', function(e) {
+    anchor.addEventListener('click', function(event) {
       var target = document.querySelector(this.getAttribute('href'));
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!target) {
+        return;
+      }
+
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (burger && menu) {
+        burger.classList.remove('is-active');
+        menu.classList.remove('is-active');
       }
     });
   });
+
+  setupResultsTable();
+  setupComparisonTable();
 });
 
-function loadTableData() {
-      fetch('./leaderboard_data.json')
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('HTTP error! status: ' + response.status);
-          }
-          return response.json();
-        })
-        .then(data => {
-          const tbody = document.querySelector('#mmmu-table tbody');
+var HUMAN_RESULTS = {
+  Model: 'Human (Undergraduate Avg.)',
+  CF1: 0.617,
+  CF2: 0.567,
+  CF3: 0.983,
+  CS1: 0.55,
+  CS2: 0.767,
+  CS3: 0.75,
+  I3: 0.717,
+  MA1: 1.0,
+  MV1: 0.933,
+  MV2: 0.933,
+  MV3: 0.983,
+  P3: 0.917,
+  RL2: 0.517,
+  S1: 0.833,
+  S2: 0.983,
+  SS2: 0.55,
+  SS3: 0.967,
+  VZ1: 0.583,
+  VZ2: 0.633,
+  VZ3: 0.95,
+  'Total Score': 0.788,
+  __group: 'human'
+};
 
-          // Prepare data for styling
-          const proScores = prepareScoresForStyling(data.leaderboardData, 'pro');
-          const valScores = prepareScoresForStyling(data.leaderboardData, 'validation');
-          const testScores = prepareScoresForStyling(data.leaderboardData, 'test');
-
-          data.leaderboardData.forEach((row, index) => {
-            const tr = document.createElement('tr');
-            tr.classList.add(row.info.type);
-            const nameCell = row.info.link && row.info.link.trim() !== '' ?
-              '<a href="' + row.info.link + '" target="_blank"><b>' + row.info.name + '</b></a>' :
-              '<b>' + row.info.name + '</b>';
-            const safeGet = (obj, path, defaultValue) => {
-              if (defaultValue === undefined) defaultValue = '-';
-              return path.split('.').reduce((acc, part) => acc && acc[part], obj) || defaultValue;
-            };
-
-            const formatOverallValue = (value, source) => {
-              return source === 'author' ? '&nbsp;' + (value || '-') + '*' : (value || '-');
-            };
-
-            const proOverall = formatOverallValue(applyStyle(safeGet(row, 'pro.overall'), proScores.overall[index]), safeGet(row, 'pro.source'));
-            const valOverall = formatOverallValue(applyStyle(safeGet(row, 'validation.overall'), valScores.overall[index]), safeGet(row, 'validation.source'));
-            const testOverall = formatOverallValue(applyStyle(safeGet(row, 'test.overall'), testScores.overall[index]), safeGet(row, 'test.source'));
-
-            tr.innerHTML =
-              '<td>' + nameCell + '</td>' +
-              '<td>' + row.info.size + '</td>' +
-              '<td>' + row.info.date + '</td>' +
-              '<td class="pro-overall">' + proOverall + '</td>' +
-              '<td class="hidden pro-details">' + applyStyle(safeGet(row, 'pro.vision'), proScores.vision[index]) + '</td>' +
-              '<td class="hidden pro-details">' + applyStyle(safeGet(row, 'pro.original'), proScores.original[index]) + '</td>' +
-              '<td class="val-overall">' + valOverall + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.artDesign'), valScores.artDesign[index]) + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.business'), valScores.business[index]) + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.science'), valScores.science[index]) + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.healthMedicine'), valScores.healthMedicine[index]) + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.humanSocialSci'), valScores.humanSocialSci[index]) + '</td>' +
-              '<td class="hidden val-details">' + applyStyle(safeGet(row, 'validation.techEng'), valScores.techEng[index]) + '</td>' +
-              '<td class="test-overall">' + testOverall + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.artDesign'), testScores.artDesign[index]) + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.business'), testScores.business[index]) + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.science'), testScores.science[index]) + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.healthMedicine'), testScores.healthMedicine[index]) + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.humanSocialSci'), testScores.humanSocialSci[index]) + '</td>' +
-              '<td class="hidden test-details">' + applyStyle(safeGet(row, 'test.techEng'), testScores.techEng[index]) + '</td>';
-            tbody.appendChild(tr);
-          });
-
-          // Auto-update "Last updated" from the latest model date in the data
-          var latestDate = data.leaderboardData
-            .filter(row => row.info.type !== 'human_expert' && row.info.date)
-            .map(row => new Date(row.info.date))
-            .reduce((max, d) => d > max ? d : max, new Date(0));
-          if (latestDate > new Date(0)) {
-            var mm = String(latestDate.getUTCMonth() + 1).padStart(2, '0');
-            var dd = String(latestDate.getUTCDate()).padStart(2, '0');
-            var yy = latestDate.getUTCFullYear();
-            document.getElementById('last-updated').textContent = 'Last updated: ' + mm + '/' + dd + '/' + yy;
-          }
-
-          setTimeout(function() {
-            adjustNameColumnWidth();
-            fixStickyHeaderOffsets();
-          }, 0);
-          initializeSorting();
-        })
-        .catch(error => {
-          console.error('Error loading table data:', error);
-          document.querySelector('#mmmu-table tbody').innerHTML =
-            '<tr><td colspan="21"> Error loading data: ' + error.message +
-            '<br> Please ensure you\'re accessing this page through a web server (http://localhost:8000) and not directly from the file system. </td></tr>';
-        });
-  }
-
-function setupEventListeners() {
-  document.querySelector('.reset-cell').addEventListener('click', function() {
-    resetTable();
-  });
-
-  document.querySelector('.pro-details-cell').addEventListener('click', function() {
-    toggleDetails('pro');
-  });
-  document.querySelector('.val-details-cell').addEventListener('click', function() {
-    toggleDetails('val');
-  });
-  document.querySelector('.test-details-cell').addEventListener('click', function() {
-    toggleDetails('test');
-  });
-
-  var headers = document.querySelectorAll('#mmmu-table thead tr:last-child th.sortable');
-  headers.forEach(function(header) {
-    header.addEventListener('click', function() {
-      sortTable(this);
-    });
-  });
-}
-
-function toggleDetails(section) {
-  var sections = ['pro', 'val', 'test'];
-  sections.forEach(function(sec) {
-    var detailCells = document.querySelectorAll('.' + sec + '-details');
-    var overallCells = document.querySelectorAll('.' + sec + '-overall');
-    var headerCell = document.querySelector('.' + sec + '-details-cell');
-    if (sec === section) {
-      var isExpanding = headerCell.getAttribute('colspan') === '1';
-      detailCells.forEach(function(cell) { cell.classList.toggle('hidden'); });
-      headerCell.setAttribute('colspan', isExpanding ? (sec === 'pro' ? '3' : '7') : '1');
-      headerCell.classList.toggle('expanded', isExpanding);
-    } else {
-      detailCells.forEach(function(cell) { cell.classList.add('hidden'); });
-      overallCells.forEach(function(cell) { cell.classList.remove('hidden'); });
-      headerCell.setAttribute('colspan', '1');
-      headerCell.classList.remove('expanded');
-    }
-  });
-
-  setTimeout(function() {
-    adjustNameColumnWidth();
-    fixStickyHeaderOffsets();
-  }, 0);
-}
-
-function resetTable() {
-  document.querySelectorAll('.pro-details, .val-details, .test-details').forEach(function(cell) {
-    cell.classList.add('hidden');
-  });
-
-  document.querySelectorAll('.pro-overall, .val-overall, .test-overall').forEach(function(cell) {
-    cell.classList.remove('hidden');
-  });
-
-  document.querySelectorAll('.expandable').forEach(function(cell) {
-    cell.setAttribute('colspan', '1');
-    cell.classList.remove('expanded');
-  });
-
-  var proOverallHeader = document.querySelector('#mmmu-table thead tr:last-child th.pro-overall');
-  sortTable(proOverallHeader, true);
-
-  setTimeout(function() {
-    adjustNameColumnWidth();
-    fixStickyHeaderOffsets();
-  }, 0);
-}
-
-function sortTable(header, forceDescending, maintainOrder) {
-  forceDescending = forceDescending || false;
-  maintainOrder = maintainOrder || false;
-  var table = document.getElementById('mmmu-table');
-  var tbody = table.querySelector('tbody');
-  var rows = Array.from(tbody.querySelectorAll('tr'));
-  var headers = Array.from(header.parentNode.children);
-  var columnIndex = headers.indexOf(header);
-  var sortType = header.dataset.sort;
-
-  var isDescending = forceDescending || (!header.classList.contains('asc') && !header.classList.contains('desc')) || header.classList.contains('asc');
-
-  if (!maintainOrder) {
-    rows.sort(function(a, b) {
-      var aValue = getCellValue(a, columnIndex);
-      var bValue = getCellValue(b, columnIndex);
-
-      if (aValue === '-' && bValue !== '-') return isDescending ? 1 : -1;
-      if (bValue === '-' && aValue !== '-') return isDescending ? -1 : 1;
-
-      if (sortType === 'number') {
-        return isDescending ? parseFloat(bValue) - parseFloat(aValue) : parseFloat(aValue) - parseFloat(bValue);
-      } else if (sortType === 'date') {
-        return isDescending ? new Date(bValue) - new Date(aValue) : new Date(aValue) - new Date(bValue);
-      } else {
-        return isDescending ? bValue.localeCompare(aValue) : aValue.localeCompare(bValue);
-      }
-    });
-  }
-
-  headers.forEach(function(th) {
-    th.classList.remove('asc', 'desc');
-  });
-
-  header.classList.add(isDescending ? 'desc' : 'asc');
-
-  rows.forEach(function(row) {
-    tbody.appendChild(row);
-  });
-
-  setTimeout(adjustNameColumnWidth, 0);
-}
-
-function getCellValue(row, index) {
-  var cells = Array.from(row.children);
-  var cell = cells[index];
-
-  if (cell.classList.contains('hidden')) {
-    if (cell.classList.contains('pro-details') || cell.classList.contains('pro-overall')) {
-      cell = cells.find(c => (c.classList.contains('pro-overall') || c.classList.contains('pro-details')) && !c.classList.contains('hidden'));
-    } else if (cell.classList.contains('val-details') || cell.classList.contains('val-overall')) {
-      cell = cells.find(c => (c.classList.contains('val-overall') || c.classList.contains('val-details')) && !c.classList.contains('hidden'));
-    } else if (cell.classList.contains('test-details') || cell.classList.contains('test-overall')) {
-      cell = cells.find(c => (c.classList.contains('test-overall') || c.classList.contains('test-details')) && !c.classList.contains('hidden'));
-    }
-  }
-  return cell ? cell.textContent.trim() : '';
-}
-
-function initializeSorting() {
-  var proOverallHeader = document.querySelector('#mmmu-table thead tr:last-child th.pro-overall');
-  sortTable(proOverallHeader, true);
-}
-
-function adjustNameColumnWidth() {
-  var nameColumn = document.querySelectorAll('#mmmu-table td:first-child, #mmmu-table th:first-child');
-  var maxWidth = 0;
-
-  var span = document.createElement('span');
-  span.style.visibility = 'hidden';
-  span.style.position = 'absolute';
-  span.style.whiteSpace = 'nowrap';
-  document.body.appendChild(span);
-
-  nameColumn.forEach(function(cell) {
-    span.textContent = cell.textContent;
-    var width = span.offsetWidth;
-    if (width > maxWidth) {
-      maxWidth = width;
-    }
-  });
-
-  document.body.removeChild(span);
-
-  maxWidth += 20;
-
-  nameColumn.forEach(function(cell) {
-    cell.style.width = maxWidth + 'px';
-    cell.style.minWidth = maxWidth + 'px';
-    cell.style.maxWidth = maxWidth + 'px';
-  });
-}
-
-// Dynamically set second header row sticky offset based on actual first row height
-function fixStickyHeaderOffsets() {
-  var firstRow = document.querySelector('#mmmu-table thead tr:first-child');
-  var secondRowCells = document.querySelectorAll('#mmmu-table thead tr:last-child th');
-  if (firstRow && secondRowCells.length > 0) {
-    var height = firstRow.getBoundingClientRect().height;
-    secondRowCells.forEach(function(th) {
-      th.style.top = height + 'px';
-    });
+function setupResultsTable() {
+  if (window.VISFACTOR_RESULTS) {
+    renderResultsTable(window.VISFACTOR_RESULTS);
   }
 }
 
-function prepareScoresForStyling(data, section) {
-  var scores = {};
-  var fields = [
-    'overall', 'vision', 'original', 'artDesign', 'business',
-    'science', 'healthMedicine', 'humanSocialSci', 'techEng'
+function renderResultsTable(data) {
+  var mainColumns = ['Rank', 'Model', 'Total Score'].concat(data.subtests || []);
+  var mainHeadRow = document.getElementById('main-results-head-row');
+  var mainBody = document.getElementById('main-results-body');
+  var rows = (data.results || []).slice();
+  renderMainResultsTable(rows, mainColumns, mainHeadRow, mainBody);
+}
+
+function renderMainResultsTable(rows, columns, headRow, body) {
+  if (!headRow || !body) {
+    return;
+  }
+
+  var extendedRows = rows.map(function(row) {
+    var copy = Object.assign({}, row);
+    copy.__group = classifyModel(row.Model);
+    return copy;
+  });
+  extendedRows.push(Object.assign({}, HUMAN_RESULTS));
+
+  var numericColumns = columns.filter(function(column) {
+    return column !== 'Rank' && column !== 'Model';
+  });
+  var topMap = computeTopTwoMap(extendedRows, numericColumns);
+
+  headRow.innerHTML = '';
+  columns.forEach(function(column) {
+    var th = document.createElement('th');
+    th.textContent = column;
+    headRow.appendChild(th);
+  });
+
+  body.innerHTML = '';
+
+  var groups = [
+    { key: 'human', label: 'Human' },
+    { key: 'proprietary', label: 'Proprietary' },
+    { key: 'open_source', label: 'Open-Source' }
   ];
 
-  fields.forEach(function(field) {
-    var values = data.map(row => row[section] && row[section][field])
-                     .filter(value => value !== '-' && value !== undefined && value !== null)
-                     .map(parseFloat);
+  groups.forEach(function(group) {
+    var groupRows = extendedRows
+      .filter(function(row) { return row.__group === group.key; })
+      .sort(function(a, b) { return Number(b['Total Score'] || 0) - Number(a['Total Score'] || 0); });
 
-    if (values.length > 0) {
-      var sortedValues = [...new Set(values)].sort((a, b) => b - a);
-      scores[field] = data.map(function(row) {
-        var value = row[section] && row[section][field];
-        if (value === '-' || value === undefined || value === null) {
-          return -1;
-        }
-        return sortedValues.indexOf(parseFloat(value));
-      });
-    } else {
-      scores[field] = data.map(() => -1);
+    if (!groupRows.length) {
+      return;
     }
-  });
 
-  return scores;
+    var groupTr = document.createElement('tr');
+    groupTr.classList.add('group-row');
+    var groupTd = document.createElement('td');
+    groupTd.colSpan = columns.length;
+    groupTd.textContent = group.label;
+    groupTr.appendChild(groupTd);
+    body.appendChild(groupTr);
+
+    groupRows.forEach(function(row, index) {
+      var tr = document.createElement('tr');
+      columns.forEach(function(column) {
+        var td = document.createElement('td');
+        if (column === 'Rank') {
+          td.textContent = String(index + 1);
+          td.classList.add('rank-cell');
+        } else if (column === 'Model') {
+          td.textContent = row.Model;
+        } else {
+          var rawValue = Number(row[column]);
+          td.textContent = formatPct(rawValue);
+          if (column === 'Total Score') {
+            td.classList.add('score-cell');
+          }
+          applyRankHighlight(td, rawValue, topMap[column]);
+        }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  });
 }
 
-function applyStyle(value, rank) {
-  if (value === undefined || value === null || value === '-') return '-';
-  if (rank === 0) return '<b>' + value + '</b>';
-  if (rank === 1) return '<span style="text-decoration: underline;">' + value + '</span>';
-  return value;
+function formatPct(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) {
+    return '-';
+  }
+  return (Number(value) * 100).toFixed(2) + '%';
+}
+
+function classifyModel(name) {
+  var lower = name.toLowerCase();
+  if (lower.indexOf('human') !== -1) {
+    return 'human';
+  }
+
+  var proprietaryPatterns = [
+    'gpt', 'gemini', 'claude', 'o1', 'o3', 'o4', 'kimi', 'glm',
+    'moonshot', 'seed', 'flash-preview', 'plus', 'max', 'turbo'
+  ];
+  var openPatterns = ['llama', 'qwen-2', 'qwen-2.5', 'qwen3-vl-235b', 'qwen-3-vl-235b'];
+
+  if (openPatterns.some(function(pattern) { return lower.indexOf(pattern) !== -1; })) {
+    return 'open_source';
+  }
+  if (proprietaryPatterns.some(function(pattern) { return lower.indexOf(pattern) !== -1; })) {
+    return 'proprietary';
+  }
+  return 'open_source';
+}
+
+function computeTopTwoMap(rows, columns) {
+  var result = {};
+  columns.forEach(function(column) {
+    var values = rows
+      .map(function(row) { return Number(row[column]); })
+      .filter(function(value) { return !Number.isNaN(value); });
+    var unique = Array.from(new Set(values)).sort(function(a, b) { return b - a; });
+    result[column] = {
+      best: unique.length ? unique[0] : null,
+      second: unique.length > 1 ? unique[1] : null
+    };
+  });
+  return result;
+}
+
+function applyRankHighlight(cell, value, topInfo) {
+  if (!topInfo || Number.isNaN(value)) {
+    return;
+  }
+  if (topInfo.best !== null && value === topInfo.best) {
+    cell.classList.add('best-cell');
+    return;
+  }
+  if (topInfo.second !== null && value === topInfo.second) {
+    cell.classList.add('second-cell');
+  }
+}
+
+function setupComparisonTable() {
+  var table = document.getElementById('comparison-table');
+  var body = document.getElementById('comparison-body');
+
+  if (!table || !body) {
+    return;
+  }
+
+  var rows = Array.from(body.querySelectorAll('tr'));
+  var headers = Array.from(table.querySelectorAll('thead th'));
+  var currentSortIndex = 0;
+  var currentSortDirection = 'asc';
+
+  function parseValue(text, type) {
+    if (type !== 'number') {
+      return text.trim().toLowerCase();
+    }
+
+    var cleaned = text.replace(/,/g, '').replace(/k$/i, '000').trim().toLowerCase();
+    if (cleaned === 'n/a') {
+      return Number.NEGATIVE_INFINITY;
+    }
+    return Number(cleaned);
+  }
+
+  function render() {
+    var activeHeader = headers[currentSortIndex];
+    var sortType = activeHeader ? activeHeader.dataset.sort : 'string';
+
+    headers.forEach(function(header, index) {
+      header.classList.remove('sorted-asc', 'sorted-desc');
+      if (index === currentSortIndex) {
+        header.classList.add(currentSortDirection === 'asc' ? 'sorted-asc' : 'sorted-desc');
+      }
+    });
+
+    var visibleRows = rows.slice();
+    visibleRows.sort(function(a, b) {
+      var av = parseValue(a.children[currentSortIndex].textContent, sortType);
+      var bv = parseValue(b.children[currentSortIndex].textContent, sortType);
+
+      if (sortType === 'number') {
+        return currentSortDirection === 'asc' ? av - bv : bv - av;
+      }
+
+      return currentSortDirection === 'asc'
+        ? String(av).localeCompare(String(bv))
+        : String(bv).localeCompare(String(av));
+    });
+
+    body.innerHTML = '';
+    visibleRows.forEach(function(row) {
+      body.appendChild(row);
+    });
+  }
+
+  headers.forEach(function(header, index) {
+    if (!header.classList.contains('sortable')) {
+      return;
+    }
+
+    header.addEventListener('click', function() {
+      if (currentSortIndex === index) {
+        currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSortIndex = index;
+        currentSortDirection = header.dataset.sort === 'number' ? 'desc' : 'asc';
+      }
+      render();
+    });
+  });
+
+  render();
 }
